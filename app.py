@@ -51,20 +51,30 @@ def calc_ndbi(swir1, nir):    return safe_div(swir1 - nir, swir1 + nir)
 def calc_msavi(nir, red):
     return (2*nir + 1 - np.sqrt((2*nir + 1)**2 - 8*(nir - red))) / 2
 
-# Descriptions + inputs + ranges + LaTeX
+# ---- Descriptions + inputs + ranges + LaTeX (3–4 line blurbs) ----
 INDEX_DEFS = {
     "NDVI (Normalized Difference Vegetation Index)": {
         "func": calc_ndvi,
         "inputs": ["NIR", "Red"],
         "range": "[-1, 1]",
-        "desc": "Vegetation greenness and vigor; robust, widely used.",
+        "desc": (
+            "NDVI measures vegetation greenness and vigor using NIR and Red reflectance. "
+            "Higher values generally indicate denser, healthier vegetation; negative values often correspond to water, cloud or shadow. "
+            "Commonly used for crop monitoring, land-cover classification and biomass estimation. "
+            "Works best with surface reflectance data and minimal atmospheric effects."
+        ),
         "latex": r"\mathrm{NDVI}=\frac{NIR-Red}{NIR+Red}"
     },
     "EVI (Enhanced Vegetation Index)": {
         "func": calc_evi,
         "inputs": ["NIR", "Red", "Blue"],
         "range": "≈ [-1, 1] (varies)",
-        "desc": "Improves sensitivity in high biomass regions; reduces atmospheric and canopy background effects.",
+        "desc": (
+            "EVI enhances sensitivity in high biomass regions and reduces soil/canopy background and atmospheric effects. "
+            "It uses an aerosol-resistant term with the Blue band and gain/coefficients. "
+            "Useful where NDVI saturates (dense forests) and for inter-season comparisons. "
+            "Default parameters: G=2.5, C1=6, C2=7.5, L=1."
+        ),
         "latex": r"\mathrm{EVI}=G\cdot\frac{NIR-Red}{NIR+C_1\cdot Red - C_2\cdot Blue + L},\ G=2.5, C_1=6, C_2=7.5, L=1",
         "advanced": ["G", "C1", "C2", "L"]
     },
@@ -72,21 +82,36 @@ INDEX_DEFS = {
         "func": calc_ndwi,
         "inputs": ["Green", "NIR"],
         "range": "[-1, 1]",
-        "desc": "Open water detection; positive values often indicate water.",
+        "desc": (
+            "NDWI highlights open water using Green and NIR reflectance. "
+            "Positive values often indicate open water; values near zero can indicate moist soil or wetlands; negative values are typically vegetation or dry land. "
+            "Good for water body extraction and wetland mapping. "
+            "Thresholds may vary by scene and sensor."
+        ),
         "latex": r"\mathrm{NDWI}=\frac{Green-NIR}{Green+NIR}"
     },
     "NDMI (Normalized Difference Moisture Index)": {
         "func": calc_ndmi,
         "inputs": ["NIR", "SWIR1"],
         "range": "[-1, 1]",
-        "desc": "Vegetation/canopy moisture; useful for drought monitoring.",
+        "desc": (
+            "NDMI estimates vegetation/canopy moisture using NIR and SWIR1. "
+            "Higher values imply wetter canopies; lower values indicate dryness or stress. "
+            "Common for drought monitoring, forest health assessment and fuel moisture proxies. "
+            "Scene-specific thresholds recommended."
+        ),
         "latex": r"\mathrm{NDMI}=\frac{NIR-SWIR1}{NIR+SWIR1}"
     },
     "SAVI (Soil Adjusted Vegetation Index)": {
         "func": calc_savi,
         "inputs": ["NIR", "Red"],
         "range": "[-1, 1]",
-        "desc": "Vegetation index minimizing soil brightness influence; good for sparse canopies.",
+        "desc": (
+            "SAVI reduces the influence of soil brightness on vegetation signal. "
+            "Best for sparse canopies and semi-arid regions. "
+            "The soil-brightness factor L is commonly set to 0.5 but may be tuned for local conditions. "
+            "Interpret ranges similar to NDVI."
+        ),
         "latex": r"\mathrm{SAVI}=(1+L)\cdot\frac{NIR-Red}{NIR+Red+L},\ L=0.5",
         "advanced": ["L"]
     },
@@ -94,35 +119,60 @@ INDEX_DEFS = {
         "func": calc_gndvi,
         "inputs": ["NIR", "Green"],
         "range": "[-1, 1]",
-        "desc": "Chlorophyll content proxy; sensitive to mid-late season stress.",
+        "desc": (
+            "GNDVI substitutes Green for Red to improve sensitivity to chlorophyll concentration. "
+            "Useful for mid-to-late season crop stress, nitrogen status and canopy function. "
+            "Magnitudes may differ from NDVI; interpret relatively within a field or time series. "
+            "Higher values generally reflect healthier foliage."
+        ),
         "latex": r"\mathrm{GNDVI}=\frac{NIR-Green}{NIR+Green}"
     },
     "ARVI (Atmospherically Resistant VI)": {
         "func": calc_arvi,
         "inputs": ["NIR", "Red", "Blue"],
         "range": "[-1, 1]",
-        "desc": "Reduces aerosol effects using a blue-corrected red term.",
+        "desc": (
+            "ARVI reduces atmospheric (aerosol) effects by correcting the Red band using Blue. "
+            "Useful in hazy conditions where NDVI may be biased. "
+            "Interpretation is NDVI-like: higher implies denser vegetation. "
+            "Still validate thresholds per scene."
+        ),
         "latex": r"\mathrm{ARVI}=\frac{NIR-(2\cdot Red-Blue)}{NIR+(2\cdot Red-Blue)}"
     },
     "BAI (Burned Area Index)": {
         "func": calc_bai,
         "inputs": ["Red", "NIR"],
         "range": "unbounded positive",
-        "desc": "Highlights burned surfaces; larger values indicate higher burn likelihood.",
+        "desc": (
+            "BAI enhances the spectral signature of burned surfaces using a distance to a reference point in Red–NIR space. "
+            "Larger values typically indicate greater likelihood of burned areas. "
+            "Because it is unbounded and scene-dependent, interpretation is best done **relatively** within a scene. "
+            "Use masks and ancillary data for confirmation."
+        ),
         "latex": r"\mathrm{BAI}=\frac{1}{(Red-0.05)^2+(NIR-0.2)^2}"
     },
     "NDBI (Normalized Difference Built-up Index)": {
         "func": calc_ndbi,
         "inputs": ["SWIR1", "NIR"],
         "range": "[-1, 1]",
-        "desc": "Built-up/urban detection; positive often indicates built-up.",
+        "desc": (
+            "NDBI highlights built-up/impervious surfaces using SWIR1 and NIR. "
+            "Positive values often correspond to urban/bare ground; negative values tend to align with vegetation or water. "
+            "Thresholds vary; combine with NDVI/NDWI to reduce confusion with dry soil or rock. "
+            "Useful for urbanization change mapping."
+        ),
         "latex": r"\mathrm{NDBI}=\frac{SWIR1-NIR}{SWIR1+NIR}"
     },
     "MSAVI (Modified SAVI)": {
         "func": calc_msavi,
         "inputs": ["NIR", "Red"],
         "range": "[-1, 1]",
-        "desc": "Vegetation detection with minimal soil influence (no L parameter needed).",
+        "desc": (
+            "MSAVI is a soil-adjusted index that avoids selecting an L parameter explicitly. "
+            "Designed for sparse vegetation with exposed soil, often outperforming NDVI in early growth stages. "
+            "Interpretation is NDVI-like but typically less soil-biased. "
+            "Good for arid and semi-arid crop monitoring."
+        ),
         "latex": r"\mathrm{MSAVI}=\frac{2\cdot NIR+1-\sqrt{(2\cdot NIR+1)^2-8\cdot(NIR-Red)}}{2}"
     },
 }
@@ -131,6 +181,50 @@ INDEX_DEFS = {
 if "last_result" not in st.session_state: st.session_state.last_result = None
 if "last_choice" not in st.session_state: st.session_state.last_choice = None
 if "history" not in st.session_state: st.session_state.history = []
+
+# ---------------- Interpretation rules ----------------
+def interpret_value(index_name: str, v: float) -> str:
+    if v is None or np.isnan(v):
+        return "No interpretation (value is NaN)."
+    i = index_name.split(" ")[0].upper()
+    # NDVI-like bins
+    def ndvi_bins(x):
+        if x < 0: return "Water/cloud/shadow or non-vegetated surface (negative)."
+        if x < 0.2: return "Bare soil/sparse vegetation."
+        if x < 0.5: return "Moderate vegetation."
+        return "Dense/healthy vegetation."
+    if i in ["NDVI", "SAVI", "MSAVI", "ARVI", "GNDVI", "EVI"]:
+        # EVI magnitudes differ but we keep similar guidance
+        return ndvi_bins(v)
+    if i == "NDWI":
+        if v > 0.2: return "Likely open water."
+        if v > 0.0: return "Moist soil/wetland mix; verify with context."
+        return "Vegetation or dry land (non-water)."
+    if i == "NDMI":
+        if v > 0.3: return "High canopy moisture."
+        if v >= 0.0: return "Moderate canopy moisture."
+        return "Dry/stressed canopy."
+    if i == "NDBI":
+        if v > 0.1: return "Built-up/impervious likely."
+        if v < -0.1: return "Vegetated or water-dominated."
+        return "Mixed/transition; check with NDVI/NDWI."
+    if i == "BAI":
+        return "Higher value ⇒ higher burned-area likelihood; interpret relatively within scene."
+    return "No interpretation rule found."
+
+def interpret_series(index_name: str, s: pd.Series) -> pd.Series:
+    i = index_name.split(" ")[0].upper()
+    if i == "BAI":
+        # Relative labeling by tertiles
+        q1, q2 = s.quantile([0.33, 0.66])
+        def lbl(x):
+            if pd.isna(x): return "NA"
+            if x <= q1: return "Low (relative)"
+            if x <= q2: return "Medium (relative)"
+            return "High (relative)"
+        return s.apply(lbl)
+    else:
+        return s.apply(lambda x: interpret_value(index_name, x))
 
 # ---------------- UI ----------------
 st.title("Remote Sensing Index Calculator")
@@ -172,7 +266,7 @@ if "advanced" in INDEX_DEFS[choice]:
             L = st.number_input("L", value=0.5, step=0.1)
             adv_vals = {"L": L}
 
-# ---- Transparent description + formula (directly below inputs) ----
+# ---- About this index (expanded) ----
 st.markdown("**About this index**")
 st.write(INDEX_DEFS[choice]["desc"])
 st.caption(f"Expected range: {INDEX_DEFS[choice]['range']}")
@@ -217,10 +311,12 @@ if compute_clicked:
     except Exception as e:
         st.error(f"Error computing {choice}: {e}")
 
-# Result (sticky)
+# Result (sticky) + interpretation
 if st.session_state.last_result is not None:
     st.success(f"**{st.session_state.last_choice} = {st.session_state.last_result}** · "
                f"Range: {INDEX_DEFS[st.session_state.last_choice]['range']}")
+    interp = interpret_value(st.session_state.last_choice, st.session_state.last_result)
+    st.info(f"**Interpretation:** {interp}")
 elif st.session_state.last_choice:
     st.warning("Result is NaN (likely division by zero). Check inputs.")
 
@@ -252,6 +348,7 @@ if uploaded is not None:
             if scale_mode.endswith("10000"):
                 for c in req: df_in[c] = df_in[c] / 10000.0
 
+            # Compute vectorized
             if choice.startswith("EVI"):
                 df_in[choice] = calc_evi(
                     df_in["NIR"], df_in["Red"], df_in["Blue"],
@@ -266,6 +363,10 @@ if uploaded is not None:
 
             df_out = df.copy()
             df_out[choice] = np.round(df_in[choice].astype(float), decimals)
+
+            # Add interpretation column
+            df_out["Interpretation"] = interpret_series(choice, df_out[choice])
+
             st.dataframe(df_out.head(20), use_container_width=True)
             st.download_button(
                 "Download results CSV",
